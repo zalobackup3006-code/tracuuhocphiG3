@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra Cứu Học Phí Lớp 3</title>
+    <!-- Thư viện Tailwind CSS để tạo giao diện -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Thư viện Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 flex justify-center font-sans text-gray-800">
+
+    <div class="w-full max-w-md bg-white shadow-xl flex flex-col relative h-screen sm:h-auto sm:min-h-screen">
+        
+        <!-- HEADER -->
+        <header class="bg-emerald-600 text-white p-5 rounded-b-2xl shadow-md relative z-10">
+            <div class="flex justify-between items-center mb-2">
+                <h1 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-emerald-200"></i>
+                    Tra Cứu Học Phí
+                </h1>
+                <button id="btn-toggle-view" class="p-2 bg-emerald-700 hover:bg-emerald-800 rounded-full transition" title="Dành cho Giáo viên">
+                    <i data-lucide="settings" class="w-5 h-5" id="icon-view-toggle"></i>
+                </button>
+            </div>
+            <p class="text-emerald-100 text-sm opacity-90">Lớp 3 • Thông tin cá nhân & bảo mật</p>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 p-5 overflow-y-auto">
+            
+            <!-- VIEW: PHỤ HUYNH TÌM KIẾM -->
+            <div id="view-parent" class="space-y-6 block">
+                <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl text-sm text-emerald-800 flex gap-3">
+                    <i data-lucide="info" class="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600"></i>
+                    <p>Phụ huynh vui lòng nhập tên của con để xem chi tiết học phí. (Ví dụ: Minh Châu, Ngọc Diệp)</p>
+                </div>
+
+                <form id="search-form" class="relative">
+                    <input 
+                        type="text" 
+                        id="search-input"
+                        placeholder="Nhập tên học sinh..."
+                        class="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition shadow-sm text-lg"
+                    />
+                    <i data-lucide="search" class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-6 h-6"></i>
+                    <button 
+                        type="submit"
+                        class="mt-4 w-full bg-emerald-600 text-white font-semibold py-3.5 rounded-xl hover:bg-emerald-700 active:bg-emerald-800 transition shadow-md"
+                    >
+                        Tra Cứu Ngay
+                    </button>
+                </form>
+
+                <div id="search-results-container" class="mt-6"></div>
+            </div>
+
+            <!-- VIEW: CHI TIẾT HỌC SINH -->
+            <div id="view-detail" class="hidden animate-fade-in space-y-6">
+                <!-- Nội dung chi tiết sẽ được render qua JS -->
+            </div>
+
+            <!-- VIEW: GIÁO VIÊN (ADMIN) -->
+            <div id="view-admin" class="hidden animate-fade-in space-y-6">
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl">
+                    <h2 class="font-bold text-amber-800 flex items-center gap-2 mb-2">
+                        <i data-lucide="shield" class="w-5 h-5"></i> Khu vực Giáo Viên
+                    </h2>
+                    <p class="text-sm text-amber-700 mb-4">
+                        Tại đây cô giáo có thể tải lên file Excel (đã lưu dưới dạng .CSV) để cập nhật dữ liệu học phí cho toàn bộ phụ huynh.
+                    </p>
+                    
+                    <label class="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-amber-300 bg-white p-6 hover:bg-amber-50 transition">
+                        <i data-lucide="upload" class="w-8 h-8 text-amber-500 mb-2"></i>
+                        <span class="text-sm font-semibold text-amber-700">Chọn file .CSV để tải lên</span>
+                        <span class="text-xs text-amber-500 mt-1">Hỗ trợ file CSV tách bằng dấu phẩy</span>
+                        <input type="file" accept=".csv" id="file-upload" class="hidden" />
+                    </label>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="bg-gray-50 p-4 border-b border-gray-200 flex items-center justify-between">
+                        <h3 class="font-semibold text-gray-700 flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-5 h-5 text-gray-500"></i> Dữ liệu hiện tại
+                        </h3>
+                        <span id="student-count" class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2 py-1 rounded-full">
+                            0 học sinh
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto max-h-64">
+                        <table class="w-full text-sm text-left text-gray-500">
+                            <thead class="text-xs text-gray-700 uppercase bg-gray-50 sticky top-0 shadow-sm">
+                                <tr>
+                                    <th class="px-4 py-3 whitespace-nowrap">Tên Học Sinh</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Tổng buổi</th>
+                                    <th class="px-4 py-3 whitespace-nowrap">Tổng tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-table-body">
+                                <!-- Data render qua JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- SCRIPT CHÍNH -->
+    <script>
+        // --- DỮ LIỆU MẶC ĐỊNH LỚP 3 (19 HỌC SINH TỪ ẢNH) ---
+        const defaultCSVData = `STT,Tên Học Sinh,Số buổi T2,Học phí T2 (VNĐ),Số buổi T3,Học phí T3 (VNĐ),Số buổi T4,Học phí T4 (VNĐ),Số buổi T5,Học phí T5 (VNĐ),Tổng số buổi,Tổng học phí (VNĐ)
+1,NGỌC NAM ( MẸ HUYỀN ),2,70.000,7,245.000,8,280.000,3,105.000,20,700.000
+2,THUỲ ANH ( MẸ THUỲ ),3,105.000,5,175.000,7,245.000,3,105.000,18,630.000
+3,HÀ AN,3,105.000,7,245.000,7,245.000,3,105.000,20,700.000
+4,DUY ANH,2,70.000,7,245.000,8,280.000,4,140.000,21,735.000
+5,NGỌC ANH,3,105.000,6,210.000,7,245.000,3,105.000,19,665.000
+6,NHÃ ANH,3,105.000,7,245.000,7,245.000,3,105.000,20,700.000
+7,HẢI HÀ,2,70.000,6,210.000,6,210.000,2,70.000,16,560.000
+8,BẢO AN( MẸ HÀ),3,105.000,5,175.000,4,140.000,0,0,12,420.000
+9,QUỲNH CHI ( MẸ Hoa),3,105.000,6,210.000,5,175.000,2,70.000,16,560.000
+10,QUANG HUY,0,0,0,0,0,0,0,0,0,0
+11,LÊ TRẦN TUẤN KIỆT,3,105.000,6,210.000,6,210.000,3,105.000,18,630.000
+12,THẢO LINH,3,105.000,7,245.000,6,210.000,3,105.000,19,665.000
+13,THANH MAI,3,105.000,7,245.000,6,210.000,3,105.000,19,665.000
+14,HÀ MY,3,105.000,7,245.000,6,210.000,3,105.000,19,665.000
+15,DIỆP PHƯƠNG,3,105.000,6,210.000,7,245.000,3,105.000,19,665.000
+16,SƠN,3,105.000,7,245.000,8,280.000,3,105.000,21,735.000
+17,DOÃN THÀNH,3,105.000,0,0,0,0,0,0,3,105.000
+18,TRẦN THIỆN(G4),0,0,0,0,0,0,0,0,0,0
+19,BẢO TRÂM,2,70.000,7,245.000,5,175.000,3,105.000,17,595.000`;
+
+        // --- TRẠNG THÁI (STATE) ---
+        let currentData = [];
+        let currentView = 'parent'; // 'parent' | 'detail' | 'admin'
+        let searchResults = [];
+        let selectedStudent = null;
+
+        // --- HÀM HỖ TRỢ ---
+        function removeVietnameseTones(str) {
+            if (!str) return "";
+            str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+            str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+            str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+            str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+            str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+            str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+            str = str.replace(/đ/g, "d");
+            str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+            str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+            str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+            str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+            str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+            str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+            str = str.replace(/Đ/g, "D");
+            str = str.replace(/\u0300|\u0301|\u0303|\u0309|\u0323/g, ""); 
+            str = str.replace(/\u02C6|\u0306|\u031B/g, ""); 
+            str = str.replace(/ + /g, " ");
+            str = str.trim().toLowerCase();
+            return str;
+        }
+
+        function formatCurrency(val) {
+            if (!val || val === "0") return '0 đ';
+            const cleanStr = val.toString().replace(/[^\d.-]/g, '');
+            const num = parseFloat(cleanStr);
+            if (isNaN(num)) return val;
+            if (num < 10000 && num > 0) {
+                return (num * 1000).toLocaleString('vi-VN') + ' đ';
+            }
+            return num.toLocaleString('vi-VN') + ' đ';
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return [];
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            const data = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const rowString = lines[i].trim();
+                if (!rowString) continue;
+                let row = [];
+                let inQuotes = false;
+                let currentValue = '';
+                
+                for (let char of rowString) {
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        row.push(currentValue.trim());
+                        currentValue = '';
+                    } else {
+                        currentValue += char;
+                    }
+                }
+                row.push(currentValue.trim());
+
+                let obj = {};
+                headers.forEach((h, index) => {
+                    obj[h] = row[index] ? row[index].replace(/^"|"$/g, '') : '';
+                });
+                data.push(obj);
+            }
+            return data;
+        }
+
+        // --- KHỞI TẠO ỨNG DỤNG ---
+        function initApp() {
+            lucide.createIcons();
+            // Sử dụng Key riêng biệt cho Lớp 3 để không bị đụng chạm với app lớp khác
+            const savedData = localStorage.getItem('class3TuitionData_v4');
+            if (savedData) {
+                try {
+                    currentData = JSON.parse(savedData);
+                } catch (e) {
+                    currentData = parseCSV(defaultCSVData);
+                }
+            } else {
+                currentData = parseCSV(defaultCSVData);
+            }
+            renderAdminTable();
+        }
+
+        // --- QUẢN LÝ GIAO DIỆN (VIEWS) ---
+        function setView(viewName) {
+            currentView = viewName;
+            document.getElementById('view-parent').classList.add('hidden');
+            document.getElementById('view-detail').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+
+            const toggleIcon = document.getElementById('icon-view-toggle');
+
+            if (viewName === 'parent') {
+                document.getElementById('view-parent').classList.remove('hidden');
+                toggleIcon.setAttribute('data-lucide', 'settings');
+            } else if (viewName === 'detail') {
+                document.getElementById('view-detail').classList.remove('hidden');
+                toggleIcon.setAttribute('data-lucide', 'settings');
+            } else if (viewName === 'admin') {
+                document.getElementById('view-admin').classList.remove('hidden');
+                toggleIcon.setAttribute('data-lucide', 'log-out');
+            }
+            lucide.createIcons();
+        }
+
+        document.getElementById('btn-toggle-view').addEventListener('click', () => {
+            if (currentView === 'admin') {
+                setView(selectedStudent ? 'detail' : 'parent');
+            } else {
+                setView('admin');
+            }
+        });
+
+        // --- TÌM KIẾM PHỤ HUYNH ---
+        document.getElementById('search-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const searchTerm = document.getElementById('search-input').value;
+            if (!searchTerm.trim()) return;
+
+            const normalizedSearch = removeVietnameseTones(searchTerm);
+            searchResults = currentData.filter(student => {
+                const studentName = student["Tên Học Sinh"] || "";
+                return removeVietnameseTones(studentName).includes(normalizedSearch);
+            });
+
+            renderSearchResults(searchTerm);
+            
+            // Tự động chọn nếu chỉ có 1 kết quả
+            if (searchResults.length === 1) {
+                showStudentDetail(0);
+            }
+        });
+
+        function renderSearchResults(term) {
+            const container = document.getElementById('search-results-container');
+            if (searchResults.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i data-lucide="user-x" class="w-12 h-12 mx-auto text-gray-300 mb-3"></i>
+                        <p>Không tìm thấy học sinh nào khớp với "${term}".</p>
+                        <p class="text-sm mt-1">Vui lòng kiểm tra lại chính tả!</p>
+                    </div>
+                `;
+            } else {
+                let html = `
+                    <div class="space-y-3">
+                        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                            Chọn đúng tên con bạn (${searchResults.length} kết quả)
+                        </h3>
+                `;
+                searchResults.forEach((student, idx) => {
+                    html += `
+                        <button
+                            onclick="showStudentDetail(${idx})"
+                            class="w-full bg-white border border-emerald-100 hover:border-emerald-400 hover:shadow-md p-4 rounded-xl text-left flex items-center justify-between transition group"
+                        >
+                            <div class="flex items-center gap-3">
+                                <div class="bg-emerald-100 p-2 rounded-full text-emerald-600">
+                                    <i data-lucide="user" class="w-5 h-5"></i>
+                                </div>
+                                <span class="font-semibold text-gray-800 text-lg">
+                                    ${student["Tên Học Sinh"]}
+                                </span>
+                            </div>
+                            <i data-lucide="chevron-left" class="w-5 h-5 text-gray-400 transform rotate-180 group-hover:text-emerald-500 transition"></i>
+                        </button>
+                    `;
+                });
+                html += `</div>`;
+                container.innerHTML = html;
+            }
+            lucide.createIcons();
+        }
+
+        // --- HIỂN THỊ CHI TIẾT HỌC PHÍ ---
+        window.showStudentDetail = function(index) {
+            selectedStudent = searchResults[index];
+            const container = document.getElementById('view-detail');
+            
+            // Phân tích chi tiết tháng
+            const details = [];
+            const headers = Object.keys(selectedStudent);
+            headers.forEach(key => {
+                if (key.startsWith("Số buổi T") && !key.includes("Tổng")) {
+                    const monthId = key.replace("Số buổi ", "");
+                    const feeKey = headers.find(h => h.includes(`Học phí ${monthId}`));
+                    if (feeKey && selectedStudent[key] !== "" && selectedStudent[key] !== "0") {
+                        details.push({
+                            month: monthId.replace('T', ''),
+                            sessions: selectedStudent[key] || "0",
+                            fee: selectedStudent[feeKey] || "0"
+                        });
+                    }
+                }
+            });
+
+            let monthsHtml = '';
+            details.forEach(detail => {
+                monthsHtml += `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <div>
+                            <p class="font-semibold text-gray-700">Tháng ${detail.month}</p>
+                            <p class="text-xs text-gray-500">${detail.sessions} buổi học</p>
+                        </div>
+                        <div class="font-bold text-gray-800">
+                            ${formatCurrency(detail.fee)}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <button 
+                    onclick="goBackToSearch()"
+                    class="text-emerald-600 flex items-center gap-1 text-sm font-medium mb-4 hover:underline"
+                >
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> Quay lại tìm kiếm
+                </button>
+
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-50 to-teal-50 p-6 text-center border-b border-emerald-100">
+                        <div class="bg-white w-16 h-16 rounded-full flex items-center justify-center mx-auto shadow-sm mb-3">
+                            <i data-lucide="user" class="w-8 h-8 text-emerald-600"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-gray-800">${selectedStudent["Tên Học Sinh"]}</h2>
+                        <p class="text-gray-500 mt-1">Chi tiết học phí Lớp 3</p>
+                    </div>
+
+                    <div class="p-6 space-y-6">
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <i data-lucide="calendar" class="w-4 h-4"></i> Bảng Kê Chi Tiết
+                            </h3>
+                            <div class="space-y-3">
+                                ${monthsHtml}
+                            </div>
+                        </div>
+
+                        <div class="bg-emerald-600 rounded-xl p-5 text-white shadow-inner">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-emerald-100">Tổng số buổi:</span>
+                                <span class="font-semibold text-lg">${selectedStudent["Tổng số buổi"]} buổi</span>
+                            </div>
+                            <div class="flex justify-between items-center border-t border-emerald-400/50 pt-3 mt-3">
+                                <span class="text-white font-medium">Tổng cần đóng:</span>
+                                <span class="text-2xl font-bold text-yellow-300">
+                                    ${formatCurrency(selectedStudent["Tổng học phí (VNĐ)"] || selectedStudent["Tổng học phí"])}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            setView('detail');
+        }
+
+        window.goBackToSearch = function() {
+            selectedStudent = null;
+            setView('parent');
+        }
+
+        // --- CHỨC NĂNG ADMIN & UPLOAD CSV ---
+        function renderAdminTable() {
+            document.getElementById('student-count').innerText = `${currentData.length} học sinh`;
+            const tbody = document.getElementById('admin-table-body');
+            let rowsHtml = '';
+            currentData.forEach(row => {
+                rowsHtml += `
+                    <tr class="bg-white border-b hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium text-gray-900 whitespace-nowrap">${row["Tên Học Sinh"]}</td>
+                        <td class="px-4 py-3">${row["Tổng số buổi"] || 0}</td>
+                        <td class="px-4 py-3 font-bold text-emerald-600">
+                            ${formatCurrency(row["Tổng học phí (VNĐ)"] || row["Tổng học phí"] || 0)}
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = rowsHtml;
+        }
+
+        document.getElementById('file-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const content = evt.target.result;
+                const parsedData = parseCSV(content);
+                if (parsedData.length > 0) {
+                    currentData = parsedData;
+                    localStorage.setItem('class3TuitionData_v4', JSON.stringify(parsedData));
+                    renderAdminTable();
+                    alert('Tải lên danh sách thành công!');
+                } else {
+                    alert('File không hợp lệ hoặc rỗng. Vui lòng kiểm tra lại!');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // Khởi động
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
